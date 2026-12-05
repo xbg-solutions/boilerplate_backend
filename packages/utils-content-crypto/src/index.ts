@@ -102,8 +102,13 @@ export {
 export {
   ENC_PREFIX_V3, WRAP_PREFIX, IV_BYTES, TAG_BYTES, PAYLOAD_KIND,
   decodeValue, isEncrypted, versionOf, isSealedBlobCandidate, encryptField, decryptField,
+  newerWireVersion,
 } from './field-codec';
-export type { DecodedValue, PayloadKind, EncryptedField } from './field-codec';
+export type { DecodedValue, PayloadKind, EncryptedField, NewerWire } from './field-codec';
+// `newerWireVersion` (0.3.3) recognises a ciphertext a NEWER release wrote — `enc:v4:`+ or
+// `wrap:v2:`+ — so a reader that predates a wire change refuses it by name (UNKNOWN_WIRE_VERSION)
+// rather than calling it plaintext or dropping its holder. On the barrel so a product's census can
+// report "sealed, by a newer release" as its own column. accounts `01` §4a.
 
 // ── Blob serialisation (pure; no crypto) ────────────────────────────────────────────────────
 export {

@@ -192,9 +192,81 @@ export function decodeValue(value: unknown): DecodedValue | null {
   return null;
 }
 
-/** True for a well-formed sealed value of ANY version. "Does this look encrypted at all". */
+// ---------------------------------------------------------------------------
+// A wire NEWER than this reader
+// ---------------------------------------------------------------------------
+
+/** The newest version of each layer this reader opens. Bump together with the arm that reads it. */
+const NEWEST_KNOWN = { enc: 3, wrap: 1 } as const;
+
+/**
+ * `enc:vN:` or `wrap:vN:`, then a body of base64, base64url and `:` only. **This is the contract a
+ * future wire must keep** for an older reader to recognise it: the same two layer words, a
+ * decimal version with no leading zero, and a body with no whitespace. It is deliberately looser
+ * than any real arm above, because the body's shape is the one thing an older reader cannot know.
+ */
+const VERSIONED_WIRE = /^(enc|wrap):v(0|[1-9][0-9]{0,5}):([A-Za-z0-9+/=_:-]+)$/;
+
+/** A value on a wire newer than this reader: which layer, and which version. */
+export interface NewerWire {
+  readonly layer: 'enc' | 'wrap';
+  readonly version: number;
+}
+
+/**
+ * Recognise a ciphertext written by a NEWER release of this package — `enc:v4:` and up, or
+ * `wrap:v2:` and up — so that an older reader refuses it by name instead of mistaking it for
+ * something else. Keyless and never throws.
+ *
+ * Why this exists (accounts `01-content-key-custody.md` §4a): a primitive changes by WIRE VERSION,
+ * never by a setting, and the rollout is readers first, then writers. That order only works if the
+ * reader that predates a version can tell "a version I do not know" from plaintext and from an
+ * absent wrap. Before this function it could not:
+ *
+ *   - an `enc:v4:` value read as an ordinary string, so the codec called it
+ *     `CONTENT_PLAINTEXT_AT_REGISTERED_PATH` and every walk and census counted it as plaintext —
+ *     and a walk would have sealed `enc:v3:` over it;
+ *   - a `wrap:v2:` entry was dropped by the tolerant wrap parser, so the holder vanished, and
+ *     `planRecordErasure` could have marked a record a partner still held as `toErase`.
+ *
+ * A malformed value of a KNOWN version is not a newer wire and returns `null` here: it fails the
+ * known arm's shape check, exactly as before. Only versions above `NEWEST_KNOWN` are recognised.
+ */
+export function newerWireVersion(value: unknown): NewerWire | null {
+  if (typeof value !== 'string') return null;
+  const match = VERSIONED_WIRE.exec(value);
+  if (match === null) return null;
+  const layer = match[1] as 'enc' | 'wrap';
+  const version = Number(match[2]);
+  return version > NEWEST_KNOWN[layer] ? Object.freeze({ layer, version }) : null;
+}
+
+/**
+ * The refusal for content on a newer wire. One message, used by every content reader, so the
+ * remedy is the same wherever it surfaces: upgrade the package, never re-seal or overwrite.
+ */
+export function refuseNewerContentWire(value: unknown, where: string): void {
+  const newer = newerWireVersion(value);
+  if (newer === null || newer.layer !== 'enc') return;
+  throw new ContentCryptoError(
+    'UNKNOWN_WIRE_VERSION',
+    `${where} holds an enc:v${newer.version} value, written by a newer release of ` +
+      `@xbg.solutions/utils-content-crypto than this one, which opens up to ` +
+      `enc:v${NEWEST_KNOWN.enc}. It is sealed, not plaintext: upgrade the package, and do not ` +
+      'overwrite or re-seal it',
+  );
+}
+
+/**
+ * True for a sealed value of ANY version — including a NEWER one this release cannot open, which
+ * is still ciphertext and must never be shown, re-sealed or counted as plaintext. "Does this look
+ * encrypted at all".
+ *
+ * So `isEncrypted(v)` no longer implies `decodeValue(v) !== null`: a newer wire is encrypted and
+ * undecodable here. `versionOf` still answers only for the versions this release knows.
+ */
 export function isEncrypted(value: unknown): value is string {
-  return decodeValue(value) !== null;
+  return decodeValue(value) !== null || newerWireVersion(value)?.layer === 'enc';
 }
 
 /** The wire version of a value, or `null` when it is not a well-formed ciphertext. */
@@ -272,6 +344,7 @@ export function encryptField(key: RecordKey, aad: string, plaintext: string): En
  * reads legacy, and it reads it through `legacy-readers.ts`.
  */
 export function decryptField(key: RecordKey, aad: string, value: string): string {
+  refuseNewerContentWire(value, 'this value');
   const decoded = decodeValue(value);
   if (decoded === null) {
     throw new ContentCryptoError(

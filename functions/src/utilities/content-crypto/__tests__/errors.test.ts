@@ -41,7 +41,7 @@ import {
 import type { ContentCryptoCode, ErrorDetails } from '../errors';
 
 /**
- * The twenty-four codes and the status each maps to, written out rather than derived from
+ * The twenty-five codes and the status each maps to, written out rather than derived from
  * the module under test. A test that reads its expectations out of the implementation
  * proves only that the implementation equals itself.
  *
@@ -72,6 +72,7 @@ const DECLARED: ReadonlyArray<readonly [string, number]> = [
   ['NO_WRAP_FOR_ACCOUNT', 403],
   ['RECORD_KEY_UNWRAP_FAILED', 500],
   ['ROTATION_IN_PROGRESS', 409],
+  ['UNKNOWN_WIRE_VERSION', 500],
   ['VALIDATION_ERROR', 400],
   ['WRONG_KEY_LAYER', 500],
 ];

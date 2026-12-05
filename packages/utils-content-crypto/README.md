@@ -171,6 +171,25 @@ The manifest is JSON and cannot hold a comment, so the reasons live here.
   Across seven consumer repos, both releases together needed exactly **one** change: a
   sf-mapper test asserting `CONTENT_SCOPE.legacy` was `null`.
 
+  **0.3.3 — a newer wire is refused by name (2026-12-05). A PATCH: a no-op on live data.**
+  The groundwork for ever changing a primitive. The answer to "should there be a
+  post-quantum option" is no — everything here is symmetric AES-256, which is
+  already PQ-adequate (accounts `01` §4a) — but if a primitive ever does change, it
+  changes by **wire version, readers first**, and a reader that predates the
+  version must refuse it rather than misread it. Before 0.3.3 it could not:
+
+  - **`wrap:v2:` was dropped by the tolerant parser**, so its holder vanished and
+    `planRecordErasure` could delete a record a partner still held. That was the
+    one fail-open. A newer wrap is now kept as a holder, `unwrapRecordKey` refuses
+    it as `UNKNOWN_WIRE_VERSION`, and `planWraps` refuses to rewrap it at v1 while
+    still allowing it to be removed.
+  - **`enc:v4:` read as plaintext.** It is now `isEncrypted` — so a walk will not
+    seal `enc:v3:` over it — and every content reader refuses it as
+    `UNKNOWN_WIRE_VERSION`.
+
+  The release that WRITES a new wire must therefore wait until every consumer is on
+  0.3.3 or later. `newerWireVersion` documents the shape a future wire must keep.
+
   **0.3.2 — `planRecordErasure` (2026-11-11). A PATCH: one new export, nothing changed.**
   The erase sweep's classification — *last man standing* — as a pure planner.
 

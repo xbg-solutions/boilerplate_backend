@@ -33,7 +33,7 @@ import { openBuffer, sealBuffer } from './cipher';
 import type { DekHandle } from './custodian';
 import { ContentCryptoError, isContentCryptoError } from './errors';
 import type { ContentCryptoCode, ErrorDetails } from './errors';
-import { PAYLOAD_KIND, WRAP_PREFIX } from './field-codec';
+import { PAYLOAD_KIND, WRAP_PREFIX, newerWireVersion } from './field-codec';
 import { KEY_BYTES, assertKind, recordKeyFromBytes, secretBytes, zeroise } from './secret';
 import type { RecordKey } from './secret';
 
@@ -178,10 +178,37 @@ function readWrapEntry(value: unknown): WrapEntry | null {
   const gen = value.gen;
   if (typeof gen !== 'number' || !Number.isSafeInteger(gen) || gen <= 0) return null;
   const wrapped = value.wrapped;
-  if (typeof wrapped !== 'string' || !wrapped.startsWith(WRAP_PREFIX)) return null;
+  if (typeof wrapped !== 'string' || !isWrapWire(wrapped)) return null;
   const at = value.at;
   return Object.freeze(
     typeof at === 'string' && at.length > 0 ? { gen, wrapped, at } : { gen, wrapped },
+  );
+}
+
+/**
+ * A wrap this release writes (`wrap:v1:`), OR one a NEWER release wrote.
+ *
+ * The newer one is KEPT as an entry, unopenable here, because dropping it makes its holder vanish:
+ * `holdersOf` stops counting them, and `planRecordErasure` can then call a record that a partner
+ * still holds `toErase` — deleting their copy on somebody else's shred. An unopenable holder is
+ * still a holder (accounts 01 §4a). `unwrapRecordKey` refuses it by name.
+ */
+function isWrapWire(wrapped: string): boolean {
+  return wrapped.startsWith(WRAP_PREFIX) || newerWireVersion(wrapped)?.layer === 'wrap';
+}
+
+/** The refusal for a wrap on a newer wire: sealed by a newer release, never to be overwritten. */
+export function refuseNewerWrapWire(
+  wrapped: string, accountId: string, scopePath: string, doing: string,
+): void {
+  const newer = newerWireVersion(wrapped);
+  if (newer === null || newer.layer !== 'wrap') return;
+  fail(
+    'UNKNOWN_WIRE_VERSION',
+    `The wrap for account '${accountId}' on record '${scopePath}' is wrap:v${newer.version}, ` +
+      'written by a newer release of @xbg.solutions/utils-content-crypto than this one, which ' +
+      `${doing}. Upgrade the package; do not overwrite the wrap`,
+    { accountId, scopePath },
   );
 }
 
@@ -322,6 +349,9 @@ export function unwrapRecordKey(args: {
   assertRecordRef(record);
 
   const entry = readWrapEntry(wrap);
+  if (entry !== null) {
+    refuseNewerWrapWire(entry.wrapped, accountId, record.path, `opens ${WRAP_PREFIX} wraps only`);
+  }
   if (entry === null) {
     fail(
       'RECORD_KEY_UNWRAP_FAILED',
@@ -497,8 +527,10 @@ export function assertKeyWraps(value: unknown): asserts value is KeyWraps {
         { accountId: key },
       );
     }
+    // A newer-wire wrap is accepted: this release never writes one, but an access list it carries
+    // through unchanged may hold one, and refusing the whole map would be refusing a real holder.
     const wrapped = entry.wrapped;
-    if (typeof wrapped !== 'string' || !wrapped.startsWith(WRAP_PREFIX)) {
+    if (typeof wrapped !== 'string' || !isWrapWire(wrapped)) {
       fail(
         'VALIDATION_ERROR',
         `The wrap for account '${key}' must be a '${WRAP_PREFIX}' value sealed under that ` +

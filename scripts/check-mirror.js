@@ -93,6 +93,13 @@ const MODULES = [
  * `field-path` + `doc-codec`, and a wrong refusal through `blob-codec` + `blob-json`. Split
  * across the four module suites, nothing would state the shared cause, and the next plainness
  * test written anywhere in the package would reintroduce it.
+ *
+ * `newer-wire.test.ts` (0.3.3) is the newest. One property — a reader that predates a wire
+ * change refuses the newer wire BY NAME — has to hold in `field-codec` (recognition, `isEncrypted`),
+ * `blob-codec` (the plaintext arm must not claim it), `record-key` (the parser must keep the
+ * holder) and `wrap-patch` (erasure must count it, rotation must not downgrade it). The
+ * fail-OPEN case lives in the last of those and is caused by the third; split across four
+ * suites, nothing would say so (accounts 01 §4a).
  */
 const CROSS_CUTTING_SUITES = [
   'aad-injectivity.test.ts',
@@ -103,6 +110,7 @@ const CROSS_CUTTING_SUITES = [
   'leak.test.ts',
   'durability.test.ts',
   'non-plain-document.test.ts',
+  'newer-wire.test.ts',
 ];
 
 /** The only non-relative specifiers permitted anywhere in the tree (§3, R3). */
@@ -136,7 +144,7 @@ const PERMITTED_ENV = {
 
 const ASSERTION_TITLES = {
   1: 'byte identity between the package tree and its mirror',
-  2: 'the 23-module manifest and its 30 suites',
+  2: 'the 23-module manifest and its 31 suites',
   3: 'no Firestore, KMS or firebase identifier anywhere',
   4: 'nothing outside the mirror deep-imports the mirror',
   5: 'zero dependencies, node: builtins only, three exports',

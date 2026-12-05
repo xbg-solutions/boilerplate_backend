@@ -2,6 +2,31 @@
 
 Consumer-facing detail and migration steps live in `UPGRADING.md`.
 
+## utils-content-crypto 0.3.3 — 2026-12-05
+
+### A wire NEWER than this reader is refused by name
+- The precondition for ever changing a primitive: it changes by WIRE VERSION,
+  readers first, then writers — and a reader that predates the version must
+  refuse it rather than mistake it for something else (accounts `01` §4a).
+- **The fail-open it closes:** a `wrap:v2:` entry was DROPPED by
+  `parseKeyWraps`, so its holder vanished and `planRecordErasure` could put a
+  record a partner still held in `toErase`. Newer-wire wraps are now kept as
+  holders — unopenable, but present.
+- `enc:v4:`+ is `isEncrypted`, so walks and censuses no longer count it as
+  plaintext or re-seal it; every content reader refuses it as
+  `UNKNOWN_WIRE_VERSION` (500, new) instead of
+  `CONTENT_PLAINTEXT_AT_REGISTERED_PATH`. `decodeValue` and `versionOf` still
+  answer only for the versions this release knows.
+- `unwrapRecordKey` refuses a newer wrap as `UNKNOWN_WIRE_VERSION`; `planWraps`
+  refuses to REWRAP one (a silent downgrade) but still REMOVES one — a
+  revocation is never blocked by a version.
+- New export `newerWireVersion` (barrel 125 → 126). A PATCH: no value of a newer
+  wire exists anywhere yet, so every behaviour change is a no-op on live data
+  and `^0.3.0` picks it up.
+- **The contract a future wire must keep** for this to recognise it: the layer
+  word `enc` or `wrap`, `:v<N>:` with no leading zero, and a body of base64 /
+  base64url / `:` only — no whitespace.
+
 ## utils-content-crypto 0.3.2 — 2026-11-11
 
 ### `planRecordErasure` — the erase sweep's classification

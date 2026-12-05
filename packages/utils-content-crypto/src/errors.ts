@@ -65,6 +65,7 @@ export type ContentCryptoCode =
   | 'CONTENT_KIND_MISMATCH'                   // 500 — opened a blob as a string, or a wrap as content
   | 'CONTENT_PLAINTEXT_AT_REGISTERED_PATH'    // 500 — strict reads; the store is not fully encrypted
   | 'WRONG_KEY_LAYER'                         // 500 — a v1/v2 value reached the v3 reader, or vice versa
+  | 'UNKNOWN_WIRE_VERSION'                    // 500 — sealed by a NEWER release; upgrade, never overwrite
   | 'RECORD_KEY_UNWRAP_FAILED'                // 500 — the wrap does not verify under that DEK/AAD
   | 'NO_WRAP_FOR_ACCOUNT'                     // 403 — ROUTINE under federation, not exceptional
   | 'BLOB_ENCODE_FAILED'                      // 500 — an unserialisable value, path named
@@ -107,6 +108,7 @@ export const HTTP_STATUS_FOR_CODE: Readonly<Record<ContentCryptoCode, number>> =
   CONTENT_KIND_MISMATCH: 500,
   CONTENT_PLAINTEXT_AT_REGISTERED_PATH: 500,
   WRONG_KEY_LAYER: 500,
+  UNKNOWN_WIRE_VERSION: 500,
   RECORD_KEY_UNWRAP_FAILED: 500,
   NO_WRAP_FOR_ACCOUNT: 403,
   BLOB_ENCODE_FAILED: 500,

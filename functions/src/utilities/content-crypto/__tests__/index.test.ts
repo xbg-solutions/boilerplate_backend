@@ -62,10 +62,10 @@ const EXPECTED_EXPORTS: readonly string[] = [
   'aadForContent', 'aadForRecordKeyWrap', 'aadForDek', 'aadForObject', 'assertAad',
   'AAD_OBJECT_DOMAIN',
 
-  // field-codec.ts (11)
+  // field-codec.ts (12)
   'ENC_PREFIX_V3', 'WRAP_PREFIX', 'IV_BYTES', 'TAG_BYTES', 'PAYLOAD_KIND',
   'decodeValue', 'isEncrypted', 'versionOf', 'isSealedBlobCandidate', 'encryptField',
-  'decryptField',
+  'decryptField', 'newerWireVersion',
 
   // blob-json.ts (9) — documentByteCost and decodeBlobBody stay internal
   'BLOB_SERIALISER_VERSION', 'DEFAULT_MAX_SEALED_BYTES', 'DEFAULT_MAX_DEPTH',
@@ -221,7 +221,10 @@ describe('the public barrel', () => {
     // has gone DOWN. It is allowed to go down only with a major-ish bump and a verified
     // precondition — here, zero `enc:v1:`/`enc:v2:` values anywhere in the platform and no
     // repo referencing a single one of the twelve.
-    expect(EXPECTED_EXPORTS.length).toBe(125);
+    //
+    // 125 → 126 at 0.3.3 (2026-12-05): `newerWireVersion`, so that a wire change can roll out
+    // readers-first (accounts 01 §4a). An addition, so it can never come back off cheaply.
+    expect(EXPECTED_EXPORTS.length).toBe(126);
   });
 
   it('exports no value the package keeps internal', () => {

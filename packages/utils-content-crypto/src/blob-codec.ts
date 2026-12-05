@@ -55,7 +55,7 @@ import type { BlobEncodeOptions } from './blob-json';
 import { openBuffer, sealBuffer } from './cipher';
 import { ContentCryptoError, compact, isContentCryptoError } from './errors';
 import {
-  BLOB_KINDS, ENC_PREFIX_V3, PAYLOAD_KIND, decodeValue, isSealedBlobCandidate,
+  BLOB_KINDS, ENC_PREFIX_V3, PAYLOAD_KIND, decodeValue, isSealedBlobCandidate, refuseNewerContentWire,
 } from './field-codec';
 import type { PayloadKind } from './field-codec';
 import { formatSubPath, parseSubPath } from './field-path';
@@ -363,6 +363,9 @@ export function openBlobNode(
   if (node === undefined || node === null) return node;
 
   if (typeof node === 'string') {
+    // A NEWER wire is sealed, not plaintext — refuse it by name before the plaintext arm below
+    // can call it unsealed (accounts 01 §4a).
+    refuseNewerContentWire(node, `the value at ${where(site)}`);
     const decoded = decodeValue(node);
     if (decoded?.version === 'v3') return decryptBlob(key, aad, node, opts);
     // A WELL-FORMED value of an older wire is `WRONG_KEY_LAYER` rather than plaintext: it IS
@@ -765,6 +768,7 @@ function assertPatchOp(patch: unknown, at: number): asserts patch is BlobPatchOp
  * over the whole tree.
  */
 function assertV3(value: unknown, reader: string): void {
+  refuseNewerContentWire(value, reader);
   const decoded = decodeValue(value);
   if (decoded === null) {
     throw new ContentCryptoError(

@@ -36,6 +36,7 @@ import {
   holdersOf,
   isLastWrap,
   parseKeyWraps,
+  refuseNewerWrapWire,
   wrapRecordKey,
 } from './record-key';
 import type { KeyWraps, RecordRef, WrapEntry } from './record-key';
@@ -383,6 +384,13 @@ export function planWraps(args: {
     } else {
       rewrapped.push(accountId);
     }
+  }
+
+  // A holder whose wrap a NEWER release wrote is never rewrapped here: rewrapping would write
+  // `wrap:v1:` over it — a silent downgrade of the very change that version made. REMOVING one is
+  // still allowed, because a revocation must never be blocked by a version (accounts 01 §4a).
+  for (const accountId of rewrapped) {
+    refuseNewerWrapWire(before[accountId].wrapped, accountId, record.path, 'would rewrap it at an older version');
   }
 
   // RAW keys, not holders: an entry we could not parse is still an entry in the map, and leaving
