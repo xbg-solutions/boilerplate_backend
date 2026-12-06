@@ -6,6 +6,10 @@
   "engines": {
     "node": "22"
   },
+  "overrides": {
+    "decode-uri-component": "^0.5.1",
+    "qs": "^6.17.1"
+  },
   "scripts": {
     "build": "tsc",
     "build:watch": "tsc --watch",
