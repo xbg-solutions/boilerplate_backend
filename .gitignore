@@ -1,5 +1,8 @@
-# Compiled output
-lib/
+# Compiled output. ANCHORED on purpose: a bare `lib/` also ignores every
+# SOURCE directory named lib (packages/core/src/lib/generate-id.ts sat
+# uncommitted behind it, so a fresh clone did not build).
+/functions/lib/
+/packages/*/lib/
 
 # Dependencies
 node_modules/

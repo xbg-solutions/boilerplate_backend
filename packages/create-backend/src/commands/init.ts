@@ -510,8 +510,8 @@ node_modules/
 .env.*
 !.env.example
 
-# Compiled output
-lib/
+# Compiled output. Anchored: a bare \`lib/\` also hides functions/src/lib.
+/functions/lib/
 dist/
 build/
 *.tsbuildinfo
@@ -540,8 +540,8 @@ Thumbs.db
 }
 
 function functionsGitignore(): string {
-  return `# Compiled JavaScript
-lib/
+  return `# Compiled JavaScript. Anchored: a bare \`lib/\` also hides src/lib.
+/lib/
 src/**/*.js
 src/**/*.js.map
 *.tsbuildinfo
