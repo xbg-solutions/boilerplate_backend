@@ -349,7 +349,7 @@ export async function initProject(options: InitOptions): Promise<void> {
     functions: {
       source: 'functions',
       runtime: 'nodejs22',
-      ignore: ['node_modules', '.git', 'firebase-debug.log', 'firebase-debug.*.log'],
+      ignore: ['node_modules', '.git', 'firebase-debug.log', 'firebase-debug.*.log', '.env.*'],
       predeploy: ['npm --prefix "$RESOURCE_DIR" run build'],
     },
     emulators: {

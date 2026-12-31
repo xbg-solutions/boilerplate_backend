@@ -348,6 +348,7 @@ function updateFirebaseJson(config) {
       '.git',
       'firebase-debug.log',
       'firebase-debug.*.log',
+      '.env.*',
     ],
     predeploy: [
       'npm --prefix "$RESOURCE_DIR" run lint',
