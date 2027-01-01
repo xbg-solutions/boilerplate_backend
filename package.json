@@ -12,6 +12,7 @@
     "build": "node scripts/build.js",
     "mirror:sync": "node scripts/sync-mirror.js",
     "mirror:check": "node scripts/check-mirror.js",
+    "audit:check": "node scripts/check-audit.js",
     "test": "npm run mirror:check && jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --config jest.coverage.config.js --coverage",
